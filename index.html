@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CubeFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --border: #e2ddd8;
+  --accent: #e8520a;
+  --accent2: #f97316;
+  --text: #1a1814;
+  --muted: #7a7068;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+nav {
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  background:rgba(245,244,240,0.93); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px; height:60px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.nav-logo { font-size:1.3rem; font-weight:800; color:var(--accent); letter-spacing:-0.5px; }
+.hamburger { background:none; border:none; cursor:pointer; display:flex; flex-direction:column; gap:5px; padding:4px; }
+.hamburger span { display:block; width:24px; height:2px; background:var(--text); transition:all 0.3s; transform-origin:center; }
+.hamburger.open span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity:0; }
+.hamburger.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+
+.sidebar {
+  position:fixed; top:60px; left:0; bottom:0; width:280px;
+  background:var(--surface); border-right:1px solid var(--border);
+  z-index:999; transform:translateX(-100%);
+  transition:transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  overflow-y:auto; padding:24px 0;
+}
+.sidebar.open { transform:translateX(0); }
+.sidebar-section { padding:8px 24px 4px; font-size:0.65rem; font-weight:700; letter-spacing:2px; color:var(--muted); text-transform:uppercase; }
+.sidebar a { display:block; padding:10px 24px; color:var(--text); text-decoration:none; font-size:0.9rem; font-weight:600; transition:all 0.2s; border-left:3px solid transparent; }
+.sidebar a:hover { color:var(--accent); background:rgba(232,82,10,0.06); border-left-color:var(--accent); }
+.sidebar-overlay { position:fixed; inset:60px 0 0 0; background:rgba(0,0,0,0.2); z-index:998; opacity:0; pointer-events:none; transition:opacity 0.35s; }
+.sidebar-overlay.open { opacity:1; pointer-events:all; }
+
+main { padding-top:60px; }
+
+.hero {
+  min-height:90vh; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  text-align:center; padding:60px 24px; position:relative; overflow:hidden;
+}
+.hero::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse 70% 50% at 50% 30%, rgba(232,82,10,0.07) 0%, transparent 70%);
+  pointer-events:none;
+}
+.hero-badge { display:inline-block; background:rgba(232,82,10,0.1); border:1px solid rgba(232,82,10,0.25); color:var(--accent); padding:6px 16px; border-radius:100px; font-size:0.72rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:24px; animation:fadeUp 0.6s ease both; }
+.hero h1 { font-size:clamp(3rem,10vw,7rem); font-weight:800; line-height:0.95; letter-spacing:-3px; animation:fadeUp 0.6s 0.1s ease both; }
+.hero h1 span { color:var(--accent); }
+.hero p { font-size:1.05rem; color:var(--muted); max-width:480px; margin:24px auto 40px; line-height:1.7; animation:fadeUp 0.6s 0.2s ease both; }
+.hero-buttons { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; animation:fadeUp 0.6s 0.3s ease both; }
+.btn { padding:12px 28px; border-radius:8px; font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; cursor:pointer; border:none; transition:all 0.2s; text-decoration:none; display:inline-block; }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:var(--accent2); transform:translateY(-2px); }
+.btn-secondary { background:var(--surface); color:var(--text); border:1.5px solid var(--border); }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); transform:translateY(-2px); }
+
+section { max-width:920px; margin:0 auto; padding:80px 24px; border-top:1px solid var(--border); }
+.section-label { font-size:0.7rem; font-weight:700; letter-spacing:3px; color:var(--accent); text-transform:uppercase; margin-bottom:12px; }
+.section-title { font-size:clamp(1.8rem,5vw,2.8rem); font-weight:800; letter-spacing:-1px; margin-bottom:16px; line-height:1.1; }
+.section-desc { color:var(--muted); font-size:1rem; line-height:1.7; max-width:600px; margin-bottom:40px; }
+
+.notation-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-bottom:32px; }
+.notation-card { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:16px; transition:all 0.2s; }
+.notation-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.notation-move { font-family:'DM Mono',monospace; font-size:1.8rem; font-weight:500; color:var(--accent); margin-bottom:6px; }
+.notation-desc { font-size:0.78rem; color:var(--muted); line-height:1.4; }
+
+.info-box { background:rgba(232,82,10,0.06); border:1px solid rgba(232,82,10,0.18); border-radius:10px; padding:16px 20px; margin-bottom:28px; font-size:0.9rem; color:var(--muted); line-height:1.7; }
+.info-box strong { color:var(--accent); }
+
+.steps { display:flex; flex-direction:column; gap:20px; }
+.step-card { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:28px; position:relative; overflow:hidden; transition:border-color 0.2s; }
+.step-card:hover { border-color:var(--accent); }
+.step-number { position:absolute; top:16px; right:20px; font-size:4rem; font-weight:800; color:var(--border); line-height:1; font-family:'DM Mono',monospace; }
+.step-title { font-size:1.15rem; font-weight:700; margin-bottom:10px; }
+.step-desc { color:var(--muted); font-size:0.9rem; line-height:1.8; margin-bottom:16px; }
+.alg-tag { display:inline-block; background:rgba(232,82,10,0.08); border:1px solid rgba(232,82,10,0.2); color:var(--accent); padding:5px 12px; border-radius:6px; font-family:'DM Mono',monospace; font-size:0.8rem; margin:3px; }
+.tip-box { background:var(--surface2); border-radius:8px; padding:12px 16px; margin-top:14px; font-size:0.85rem; color:var(--muted); border-left:3px solid var(--accent); line-height:1.6; }
+.tip-box strong { color:var(--text); }
+
+.cfop-tabs { display:flex; gap:8px; margin-bottom:28px; flex-wrap:wrap; }
+.tab-btn { padding:8px 20px; border-radius:8px; background:var(--surface); color:var(--muted); border:1.5px solid var(--border); font-family:'Syne',sans-serif; font-weight:700; font-size:0.85rem; cursor:pointer; transition:all 0.2s; }
+.tab-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+.tab-btn:hover:not(.active) { border-color:var(--accent); color:var(--accent); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.explain-block { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:28px; margin-bottom:20px; }
+.explain-block h3 { font-size:1.1rem; font-weight:700; margin-bottom:10px; }
+.explain-block p { color:var(--muted); font-size:0.9rem; line-height:1.75; margin-bottom:12px; }
+.explain-block ul { padding-left:20px; color:var(--muted); font-size:0.9rem; line-height:2; }
+
+.alg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin-top:20px; }
+.alg-card { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:14px; transition:all 0.2s; }
+.alg-card:hover { border-color:var(--accent); box-shadow:0 4px 16px rgba(232,82,10,0.08); }
+.alg-name { font-size:0.8rem; font-weight:700; color:var(--accent); margin-bottom:8px; }
+.alg-visual { margin-bottom:8px; }
+.cube-top { display:grid; grid-template-columns:repeat(3,16px); gap:2px; width:fit-content; }
+.ct { width:16px; height:16px; border-radius:2px; border:1px solid rgba(0,0,0,0.1); }
+.c-y { background:#f0d000; }
+.c-n { background:#ddd8d2; }
+.alg-moves { font-family:'DM Mono',monospace; font-size:0.72rem; color:var(--text); line-height:1.6; word-break:break-all; background:var(--surface2); padding:8px; border-radius:6px; }
+.alg-desc { font-size:0.72rem; color:var(--muted); margin-top:6px; line-height:1.4; }
+
+.timer-wrap { text-align:center; }
+.scramble-box { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:20px; font-family:'DM Mono',monospace; font-size:0.95rem; color:var(--text); letter-spacing:1px; line-height:1.6; margin-bottom:8px; min-height:64px; }
+.timer-display { font-family:'DM Mono',monospace; font-size:clamp(4rem,15vw,9rem); font-weight:500; color:var(--text); letter-spacing:-4px; line-height:1; margin:28px 0; user-select:none; transition:color 0.15s; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.timer-display.ready { color:var(--accent); }
+.timer-display.running { color:#2d8a4e; }
+.timer-hint { color:var(--muted); font-size:0.85rem; margin-bottom:28px; }
+.timer-btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:32px; }
+.pb-display { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:20px; margin-bottom:20px; display:flex; gap:24px; justify-content:center; flex-wrap:wrap; }
+.pb-item { text-align:center; }
+.pb-label { font-size:0.68rem; color:var(--muted); font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+.pb-value { font-family:'DM Mono',monospace; font-size:1.4rem; color:var(--accent); }
+.times-list { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; overflow:hidden; max-height:300px; overflow-y:auto; }
+.time-entry { display:flex; justify-content:space-between; align-items:center; padding:11px 18px; border-bottom:1px solid var(--border); font-family:'DM Mono',monospace; font-size:0.88rem; }
+.time-entry:last-child { border-bottom:none; }
+.time-entry .num { color:var(--muted); font-size:0.72rem; min-width:36px; }
+.time-entry .pb-tag { background:rgba(232,82,10,0.1); color:var(--accent); padding:2px 8px; border-radius:4px; font-size:0.62rem; font-weight:700; }
+.time-entry .del { background:none; border:none; color:var(--muted); cursor:pointer; font-size:1rem; padding:2px 6px; transition:color 0.2s; }
+.time-entry .del:hover { color:#e53e3e; }
+.empty-times { padding:24px; text-align:center; color:var(--muted); font-size:0.85rem; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">◼ CubeFlow</div>
+  <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+</nav>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-section">Navigation</div>
+  <a href="#home" onclick="closeSidebar()">🏠 Home</a>
+  <div class="sidebar-section">Learn</div>
+  <a href="#notation" onclick="closeSidebar()">📖 Notation</a>
+  <a href="#beginner" onclick="closeSidebar()">🟢 Beginner Method</a>
+  <a href="#cfop" onclick="closeSidebar()">🔥 CFOP Advanced</a>
+  <div class="sidebar-section">Practice</div>
+  <a href="#timer" onclick="closeSidebar()">⏱ Timer</a>
+</div>
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<main>
+<section id="home" style="border-top:none;padding-top:0;max-width:100%;padding-bottom:0;">
+  <div class="hero">
+    <div class="hero-badge">Complete Rubik's Cube Guide</div>
+    <h1>Master the<br><span>Cube.</span></h1>
+    <p>From your very first solve to sub-20 seconds. Learn notation, the beginner method, full CFOP with all 119 algorithms, and track your personal bests.</p>
+    <div class="hero-buttons">
+      <a href="#beginner" class="btn btn-primary">Start Learning</a>
+      <a href="#timer" class="btn btn-secondary">Open Timer</a>
+    </div>
+  </div>
+</section>
+
+<section id="notation">
+  <div class="section-label">Foundation</div>
+  <h2 class="section-title">Cube Notation</h2>
+  <p class="section-desc">Every algorithm is written in a universal notation. Spend 5 minutes learning this first — it's the language of cubing.</p>
+  <div class="info-box">
+    <strong>The 6 faces:</strong> U (Up) · D (Down) · R (Right) · L (Left) · F (Front) · B (Back)<br>
+    <strong>Letter alone</strong> = 90° clockwise as if you faced that side. &nbsp;<strong>Letter + '</strong> = counterclockwise. &nbsp;<strong>Letter + 2</strong> = 180°.
+  </div>
+  <div class="notation-grid" id="notationGrid"></div>
+  <h3 style="font-size:1rem;font-weight:700;margin:28px 0 12px;">Wide Moves, Slices & Rotations</h3>
+  <div class="info-box">Wide moves (lowercase) turn a face and its adjacent inner layer. Slice moves turn only the inner layer. x/y/z rotate the whole cube.</div>
+  <div class="notation-grid" id="notationGrid2"></div>
+</section>
+
+<section id="beginner">
+  <div class="section-label">Beginner Method</div>
+  <h2 class="section-title">Layer by Layer</h2>
+  <p class="section-desc">Solve the cube one layer at a time. Requires only 5 algorithms. Perfect starting point — most people get their first solve within a day.</p>
+  <div class="steps" id="beginnerSteps"></div>
+</section>
+
+<section id="cfop">
+  <div class="section-label">Advanced Method</div>
+  <h2 class="section-title">CFOP Method</h2>
+  <p class="section-desc">Cross · F2L · OLL · PLL — the world's most popular speedsolving method. With full CFOP you can realistically reach sub-20 seconds.</p>
+  <div class="cfop-tabs">
+    <button class="tab-btn active" onclick="switchTab('cross',this)">Cross</button>
+    <button class="tab-btn" onclick="switchTab('f2l',this)">F2L — 41 cases</button>
+    <button class="tab-btn" onclick="switchTab('oll',this)">OLL — 57 cases</button>
+    <button class="tab-btn" onclick="switchTab('pll',this)">PLL — 21 cases</button>
+  </div>
+  <div class="tab-content active" id="tab-cross"></div>
+  <div class="tab-content" id="tab-f2l"></div>
+  <div class="tab-content" id="tab-oll"></div>
+  <div class="tab-content" id="tab-pll"></div>
+</section>
+
+<section id="timer">
+  <div class="section-label">Practice</div>
+  <h2 class="section-title">Speedcube Timer</h2>
+  <p class="section-desc">Hold Space (or press and hold the timer on mobile) until it turns orange — then release to start. Tap/press once to stop.</p>
+  <div class="timer-wrap">
+    <div class="scramble-box" id="scrambleBox">Generating scramble...</div>
+    <div class="timer-display" id="timerDisplay" ontouchstart="touchDown(event)" ontouchend="touchUp(event)">0.000</div>
+    <div class="timer-hint" id="timerHint">Hold Space (or hold timer) · Release to start</div>
+    <div class="timer-btns">
+      <button class="btn btn-secondary" onclick="newScramble()">New Scramble</button>
+      <button class="btn btn-secondary" onclick="clearTimes()">Clear All</button>
+    </div>
+    <div class="pb-display">
+      <div class="pb-item"><div class="pb-label">Personal Best</div><div class="pb-value" id="pbDisplay">--</div></div>
+      <div class="pb-item"><div class="pb-label">Last Time</div><div class="pb-value" id="lastDisplay">--</div></div>
+      <div class="pb-item"><div class="pb-label">Session Avg</div><div class="pb-value" id="avgDisplay">--</div></div>
+      <div class="pb-item"><div class="pb-label">Solves</div><div class="pb-value" id="countDisplay">0</div></div>
+    </div>
+    <div class="times-list" id="timesList"><div class="empty-times">No times yet — start solving!</div></div>
+  </div>
+</section>
+</main>
+
+<script>
+// SIDEBAR
+const hamburger=document.getElementById('hamburger'),sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay');
+hamburger.addEventListener('click',()=>{const o=sidebar.classList.toggle('open');overlay.classList.toggle('open',o);hamburger.classList.toggle('open',o);});
+function closeSidebar(){sidebar.classList.remove('open');overlay.classList.remove('open');hamburger.classList.remove('open');}
+
+// NOTATION
+const moves=[
+  {m:'U',d:'Top face clockwise'},{m:"U'",d:'Top face counter-CW'},{m:'U2',d:'Top face 180°'},
+  {m:'D',d:'Bottom face clockwise'},{m:"D'",d:'Bottom face counter-CW'},{m:'D2',d:'Bottom face 180°'},
+  {m:'R',d:'Right face clockwise'},{m:"R'",d:'Right face counter-CW'},{m:'R2',d:'Right face 180°'},
+  {m:'L',d:'Left face clockwise'},{m:"L'",d:'Left face counter-CW'},{m:'L2',d:'Left face 180°'},
+  {m:'F',d:'Front face clockwise'},{m:"F'",d:'Front face counter-CW'},{m:'F2',d:'Front face 180°'},
+  {m:'B',d:'Back face clockwise'},{m:"B'",d:'Back face counter-CW'},{m:'B2',d:'Back face 180°'},
+];
+const moves2=[
+  {m:'M',d:'Middle slice, L direction'},{m:"M'",d:'Middle slice, R direction'},
+  {m:'E',d:'Equatorial, D direction'},{m:"E'",d:'Equatorial, U direction'},
+  {m:'S',d:'Standing slice, F direction'},{m:'r',d:'Right + inner CW'},{m:"r'",d:'Right + inner CCW'},
+  {m:'u',d:'Top 2 layers CW'},{m:"u'",d:'Top 2 layers CCW'},
+  {m:'x',d:'Rotate cube like R'},{m:"x'",d:"Rotate cube like R'"},{m:'y',d:'Rotate cube like U'},{m:"y'",d:"Rotate cube like U'"},{m:'z',d:'Rotate cube like F'},
+];
+function renderN(arr,id){const g=document.getElementById(id);arr.forEach(({m,d})=>{g.innerHTML+=`<div class="notation-card"><div class="notation-move">${m}</div><div class="notation-desc">${d}</div></div>`;});}
+renderN(moves,'notationGrid');renderN(moves2,'notationGrid2');
+
+// BEGINNER
+const beginnerData=[
+  {n:"01",t:"The White Cross",d:`Hold the cube white face up. Find the 4 white edge pieces and form a plus sign on top. The key rule: each edge's side color must match the center of its face.<br><br>There are no fixed algorithms for this step — it's solved by intuition. Strategy:<br><br>1. Find a white edge. Note its second color (e.g., white-red).<br>2. Move it so white faces up AND the red side aligns with the red center.<br>3. Do this for all 4 white edges without disturbing the ones already placed.`,a:[],tip:"Start solving the cross on the bottom instead of the top — this is how speedsolvers do it and builds good habits."},
+  {n:"02",t:"White Corners",d:`Complete the white face by inserting the 4 white corners. Each corner has 3 colors — find them in the bottom layer.<br><br>Setup: Hold white on top. Find a white corner in the bottom layer. Rotate the bottom (D layer) until it sits directly below where it belongs. Then apply the Sexy Move repeatedly until the corner slots in correctly. It takes 1, 3, or 5 repetitions depending on the corner's twist.<br><br>If a white corner is stuck in the top layer in the wrong spot, do the Sexy Move once to pop it to the bottom, then re-solve.`,a:["R U R' U'  ← Sexy Move (repeat 1–5×)"],tip:"The corner is solved when all 3 of its colors match the 3 surrounding face centers."},
+  {n:"03",t:"Middle Layer Edges",d:`Flip the cube so white is on the bottom. Now solve the 4 middle layer edges (they have no yellow). Look at the top layer for an edge without yellow. The color facing up tells you which center to match it with — rotate U until it does.<br><br><strong>If it belongs in the right slot:</strong> Use the Right algorithm.<br><strong>If it belongs in the left slot:</strong> Use the Left algorithm.<br><br>If a middle edge is already placed but flipped or wrong, just do either algorithm to pop it out of the slot, then insert it correctly.`,a:["U R U' R' U' F' U F  ← Insert Right","U' L' U L U F U' F'  ← Insert Left"],tip:"Never start the algorithm before aligning the edge with its front center. Alignment is part of the algorithm setup."},
+  {n:"04",t:"Yellow Cross",d:`Now work on the top (yellow) face. You want a yellow plus sign. The side colors don't matter yet — only the cross shape.<br><br>Look at the top face. You'll see one of four patterns:<br>• <strong>Dot</strong> (only center yellow) → apply 3 times<br>• <strong>L-shape</strong> → position so the L is at back-left, apply once<br>• <strong>Horizontal line</strong> → apply once<br>• <strong>Cross already</strong> → skip this step`,a:["F R U R' U' F'  ← Yellow Cross"],tip:"Rotate the U face to check if you have a line or L before applying. Getting the orientation right saves moves."},
+  {n:"05",t:"Align Yellow Edges",d:`The cross is formed but the edge colors probably don't match the side centers. Fix that now.<br><br>Look at the 4 side stickers of the yellow edges. Rotate the U layer until as many as possible match their centers. If 2 adjacent edges match, hold them at the back and right, then apply the algorithm. If no edges match, apply once then recheck.`,a:["R U R' U R U2 R'  ← Edge Cycle"],tip:"This algorithm cycles 3 edges: front → left → back. Applying it twice cycles them in reverse."},
+  {n:"06",t:"Position Yellow Corners",d:`Get the 4 top corners into their correct positions — the colors don't need to face the right way yet, they just need to be in the right corner slot.<br><br>Look for a corner that's already in the right position (its 3 colors match the 3 surrounding centers, even if twisted). Rotate U to find one. If none is correct, apply the algorithm once from any angle and recheck. Once 1 corner is correct, hold it at front-right-top and apply the algorithm to cycle the other 3 into place.`,a:["U R U' L' U R' U' L  ← Corner Cycle"],tip:"This step only moves corners around — it doesn't fix their twist. Twisted corners get fixed in the next step."},
+  {n:"07",t:"Orient Yellow Corners",d:`Final step. Each corner is in the right spot but may be twisted. Fix them one at a time.<br><br>Hold the cube so an unsolved corner is at front-right-top. Apply the algorithm 2 times (if yellow needs to go to the right face) or 4 times (if yellow needs to go to the front face) until yellow faces up on that corner.<br><br><strong>Critical:</strong> After finishing each corner, rotate ONLY the U layer to bring the next unsolved corner to front-right-top. Never move any other layer mid-step or rotate the whole cube. The bottom two layers will look scrambled temporarily — this is completely normal.`,a:["R' D' R D  ← Twist Corner (2× or 4×)"],tip:"When all 4 corners are oriented, you may need one final U rotation to align the top layer. Your cube should be solved!"},
+];
+const bEl=document.getElementById('beginnerSteps');
+beginnerData.forEach(s=>{bEl.innerHTML+=`<div class="step-card"><div class="step-number">${s.n}</div><div class="step-title">${s.t}</div><div class="step-desc">${s.d}</div><div>${s.a.map(a=>`<span class="alg-tag">${a}</span>`).join('')}</div>${s.tip?`<div class="tip-box"><strong>💡 Tip:</strong> ${s.tip}</div>`:''}</div>`;});
+
+// CFOP TABS CONTENT
+document.getElementById('tab-cross').innerHTML=`
+<div class="explain-block"><h3>The Cross — Foundation of CFOP</h3>
+<p>In CFOP you solve the cross on the <strong>bottom</strong> of the cube (white down). This is the opposite of the beginner method. The cross consists of 4 white edges placed correctly with their side colors matching the 4 adjacent face centers.</p>
+<p>The goal is to solve the cross in <strong>8 moves or fewer</strong>. World-class solvers average 4–6 moves per cross. This requires planning the entire cross during the 15-second inspection phase before the timer starts.</p></div>
+<div class="explain-block"><h3>How to Plan Efficiently</h3>
+<p>During inspection, track all 4 white edge pieces. Figure out the most efficient order to solve them. Key principles:</p>
+<ul>
+<li>Place the easiest edge first (fewest moves to insert)</li>
+<li>Look for pairs: can 2 edges be solved with one short sequence?</li>
+<li>Use D-layer moves to position edges after the first 2 are in, without disturbing them</li>
+<li>Avoid using U moves for the last 2 edges — work from the D layer</li>
+</ul>
+<div class="tip-box"><strong>Practice drill:</strong> Every day, do 20 cross-only solves. Scramble → flip cube → solve only the cross → count moves. Try to average under 8. Your cross will improve fast.</div></div>
+<div class="explain-block"><h3>X-Cross (Advanced Bonus)</h3>
+<p>An X-Cross means solving the cross AND one F2L pair simultaneously. When a corner-edge pair naturally falls into place during your cross solution, plan to insert it as part of the cross. This saves 8–12 moves per solve and is used by sub-15 solvers. Focus on efficient cross first — X-Cross comes naturally with experience.</p></div>`;
+
+document.getElementById('tab-f2l').innerHTML=`
+<div class="explain-block"><h3>What is F2L?</h3>
+<p>F2L (First Two Layers) solves the bottom two layers simultaneously. Instead of solving corners and edges separately like in the beginner method, you pair a corner with its matching edge and insert them together into one of the 4 slots around the D layer.</p>
+<p>There are <strong>41 unique cases</strong> based on where the corner and edge are located and how they're oriented. You don't memorize all 41 upfront — you start with intuitive F2L and gradually learn the pattern shortcuts.</p></div>
+<div class="explain-block"><h3>The Core Logic</h3>
+<p>Every F2L pair has a corner (white + 2 side colors) and a matching edge (those same 2 side colors). The process always follows the same logic:</p>
+<ul>
+<li><strong>Step 1 — Extract:</strong> Get both pieces into the U (top) layer if they're not already</li>
+<li><strong>Step 2 — Connect:</strong> Orient them so they're facing each other as a matched pair</li>
+<li><strong>Step 3 — Insert:</strong> Drive the pair down into the correct slot</li>
+</ul>
+<p>Cases 1–4 below are the 4 fundamental insertions. Every other case is a variation or setup move to reach one of these 4.</p>
+<div class="tip-box"><strong>Beginner F2L:</strong> Start by learning only the 4 basic cases. Solve all F2L pairs by setting up to those 4 cases. Full algorithmic F2L comes naturally with time and pattern recognition.</div></div>
+<div class="alg-grid" id="f2lGrid"></div>`;
+
+document.getElementById('tab-oll').innerHTML=`
+<div class="explain-block"><h3>What is OLL?</h3>
+<p>OLL (Orientation of the Last Layer) makes the entire top face yellow. After this step, all 9 top stickers face up — but pieces may still be in the wrong positions (PLL fixes that).</p>
+<p>There are <strong>57 OLL cases</strong>. Each is identified by the pattern of yellow stickers visible on top. You memorize which algorithm goes with which pattern.</p></div>
+<div class="explain-block"><h3>How to Recognize Cases</h3>
+<p>Look down at the U face. Note the shape formed by oriented (yellow-up) stickers. Cases are grouped by family:</p>
+<ul>
+<li><strong>Dot (1–4):</strong> No yellow edges visible — longest algorithms, least common</li>
+<li><strong>Cross cases (21–26):</strong> All 4 yellow edges showing, corners not oriented — very common</li>
+<li><strong>Sune/Anti-Sune (26–27):</strong> Most frequently occurring OLL cases</li>
+<li><strong>T, L, P, F, W shapes:</strong> Various corner and edge combinations</li>
+</ul>
+<div class="tip-box"><strong>2-Look OLL (beginner CFOP):</strong> First do the yellow cross using OLL 44/45/46, then orient corners using OLL 21–27. Only 10 algorithms to learn instead of 57 — covers every possible case.</div></div>
+<div class="alg-grid" id="ollGrid"></div>`;
+
+document.getElementById('tab-pll').innerHTML=`
+<div class="explain-block"><h3>What is PLL?</h3>
+<p>PLL (Permutation of the Last Layer) is the final step. The top face is already all yellow — now you move every piece into its correct position without flipping anything. After PLL, the cube is solved.</p>
+<p>There are <strong>21 PLL cases</strong>, each named after a letter. The solved state (no pieces need moving) is called a PLL skip — it happens roughly 1 in 72 solves.</p></div>
+<div class="explain-block"><h3>How to Recognize PLL</h3>
+<p>After OLL, look at the side stickers of the top layer. Ask these questions:</p>
+<ul>
+<li><strong>Are edges already solved?</strong> 2 opposite edges solved = H or Z perm. 2 adjacent edges solved = U perm.</li>
+<li><strong>Are corners solved?</strong> Look for a "headlight" — 2 corners on the same face sharing the same color. Most corner PLLs have exactly one headlight.</li>
+<li><strong>Both edges and corners need moving?</strong> These are the G, T, F, R, V, Y perms — look at how many pieces are out of place.</li>
+</ul>
+<div class="tip-box"><strong>2-Look PLL:</strong> Learn Ua + Ub + Z + H (edges only — 4 algs) and Aa + Ab + E (corners only — 3 algs). Just 7 algorithms cover every PLL case in 2 steps. Learn these before full PLL.</div></div>
+<div class="alg-grid" id="pllGrid"></div>`;
+
+// CUBE TOP VISUAL
+function cubeTop(cells){
+  return `<div class="alg-visual"><div class="cube-top">${cells.split('').map(c=>`<div class="ct c-${c}"></div>`).join('')}</div></div>`;
+}
+
+// F2L
+const f2lData=[
+  {name:"F2L 1 — Basic Right",moves:"U R U' R'",top:"nnnnnnnnn",desc:"Pair formed in U layer, insert into right slot"},
+  {name:"F2L 2 — Basic Left",moves:"U' L' U L",top:"nnnnnnnnn",desc:"Pair formed, insert into left slot"},
+  {name:"F2L 3 — Edge in Slot",moves:"R U R' U' R U R'",top:"nnnnnnnnn",desc:"Corner on top, edge stuck in slot wrong way"},
+  {name:"F2L 4 — Edge in Slot Left",moves:"L' U' L U L' U' L",top:"nnnnnnnnn",desc:"Left version of case 3"},
+  {name:"F2L 5 — Edge Flipped Right",moves:"R U' R' U2 R U' R'",top:"nnnnnnnnn",desc:"Edge in U layer but flipped"},
+  {name:"F2L 6 — Edge Flipped Left",moves:"L' U L U2 L' U L",top:"nnnnnnnnn",desc:"Edge flipped, left slot"},
+  {name:"F2L 7 — Corner Twisted CW",moves:"U' R U2 R' U R U' R'",top:"nnnnnnnnn",desc:"Corner white faces side, twisted CW"},
+  {name:"F2L 8 — Corner Twisted CCW",moves:"U L' U2 L U' L' U L",top:"nnnnnnnnn",desc:"Corner white faces side, twisted CCW"},
+  {name:"F2L 9",moves:"R U' R' U R U' R'",top:"nnnnnnnnn",desc:"White corner face pointing front"},
+  {name:"F2L 10",moves:"L' U L U' L' U L",top:"nnnnnnnnn",desc:"Left version"},
+  {name:"F2L 11",moves:"R U R' U' R U R'",top:"nnnnnnnnn",desc:"Corner in slot, edge in U layer"},
+  {name:"F2L 12",moves:"L' U' L U L' U' L",top:"nnnnnnnnn",desc:"Left version"},
+  {name:"F2L 13",moves:"R U2 R2 U' R2 U' R2 U2 R",top:"nnnnnnnnn",desc:"Both pieces in U, misaligned"},
+  {name:"F2L 14",moves:"R' U2 R2 U R2 U R2 U2 R'",top:"nnnnnnnnn",desc:"Mirror of 13"},
+  {name:"F2L 15",moves:"U' R U' R' U F' U F",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 16",moves:"U L' U L U' F U' F'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 17",moves:"F R' F' R U R U' R'",top:"nnnnnnnnn",desc:"Edge in front slot"},
+  {name:"F2L 18",moves:"R U R' U' R U R' U' R U R'",top:"nnnnnnnnn",desc:"Both in slot, completely wrong"},
+  {name:"F2L 19",moves:"R U' R' U R U' R' U R U' R'",top:"nnnnnnnnn",desc:"Both in slot, different orientation"},
+  {name:"F2L 20",moves:"U R U2 R' U2 R U' R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 21",moves:"R U R' U2 R U' R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 22",moves:"R U2 R' U R U' R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 23",moves:"R U' R' U' R U R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 24",moves:"R U' R' U2 F' U' F",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 25",moves:"F' U F U2 R U R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 26",moves:"R U R' U' F R' F' R",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 27",moves:"R' F R F' U' R' U R",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 28",moves:"U2 R U R' U R U' R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 29",moves:"U2 R' U' R U' R' U R",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 30",moves:"R2 U2 R' U' R U2 R2",top:"nnnnnnnnn",desc:"Both in U, same face"},
+  {name:"F2L 31",moves:"U R U' R' U' F' U F",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 32",moves:"U' L' U L U F U' F'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 33",moves:"R U' R' U2 R U R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 34",moves:"R' U R U2 R' U' R",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 35",moves:"U R U2 R' U R U R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 36",moves:"U' R' U2 R U' R' U' R",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 37",moves:"R' F R F' R U R' U'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 38",moves:"F U R U' R' F' R U' R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 39",moves:"R U R' U' R U' R' U2 F' U' F",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 40",moves:"R U' R' U R U R' U' R U' R'",top:"nnnnnnnnn",desc:""},
+  {name:"F2L 41",moves:"y' R' U' R U R' U' R",top:"nnnnnnnnn",desc:""},
+];
+
+// OLL with top face patterns (y=yellow oriented, n=not oriented)
+const ollData=[
+  {name:"OLL 1 — Dot",moves:"R U2 R2 F R F' U2 R' F R F'",top:"nnnnnnnnn",desc:"No edges or corners oriented"},
+  {name:"OLL 2 — Dot",moves:"F R U R' U' F' f R U R' U' f'",top:"nnnnnnnnn",desc:"Dot variant"},
+  {name:"OLL 3 — Dot",moves:"f R U R' U' f' U' F R U R' U' F'",top:"nnnnnnnnn",desc:"Dot variant"},
+  {name:"OLL 4 — Dot",moves:"f R U R' U' f' U F R U R' U' F'",top:"nnnnnnnnn",desc:"Dot variant"},
+  {name:"OLL 5 — Square",moves:"r' U2 R U R' U r",top:"nnnnynynn",desc:"2 corners oriented, square shape"},
+  {name:"OLL 6 — Square",moves:"r U2 R' U' R U' r'",top:"nynynnnnn",desc:"Mirror square"},
+  {name:"OLL 7 — Small L",moves:"r U R' U R U2 r'",top:"nnnynynnn",desc:"Corner + edge oriented"},
+  {name:"OLL 8 — Small L",moves:"r' U' R U' R' U2 r",top:"nnnynynnn",desc:"Mirror small L"},
+  {name:"OLL 9 — Fish",moves:"R U R' U' R' F R2 U R' U' F'",top:"nnynynynn",desc:"Fish shape"},
+  {name:"OLL 10 — Fish",moves:"R U R' U R' F R F' R U2 R'",top:"ynnnnynyn",desc:"Fish mirror"},
+  {name:"OLL 11",moves:"r' R2 U R' U R U2 R' U M'",top:"nynnnynnn",desc:""},
+  {name:"OLL 12",moves:"F R U R' U' F' U F R U R' U' F'",top:"ynnnnyynn",desc:""},
+  {name:"OLL 13 — Knight",moves:"R U R' U' R' F R2 U R' U' F'",top:"nnynynynn",desc:"Knight shape"},
+  {name:"OLL 14 — Knight",moves:"R' F R U R' F' R F U' F'",top:"ynnynynnn",desc:"Knight mirror"},
+  {name:"OLL 15",moves:"r' U' r R' U' R U r' U r",top:"nynnnynyn",desc:""},
+  {name:"OLL 16",moves:"r U r' R U R' U' r U' r'",top:"ynnynynnn",desc:""},
+  {name:"OLL 17",moves:"F R U R' U R U2 R' U' F'",top:"nnnnyyyyn",desc:""},
+  {name:"OLL 18",moves:"r U R' U R U2 r' F R U R' U' F'",top:"nnnyyynnn",desc:""},
+  {name:"OLL 19",moves:"R' U2 F R U R' U' F2 U2 F R",top:"nnnyyyyyy",desc:""},
+  {name:"OLL 20",moves:"r U R' U' M2 U R U' R' U' M'",top:"ynynynyny",desc:"Checkerboard corners"},
+  {name:"OLL 21 — Cross",moves:"R U2 R' U' R U R' U' R U' R'",top:"nynyyyyyn",desc:"Cross — all edges up"},
+  {name:"OLL 22 — Cross",moves:"R U2 R2 U' R2 U' R2 U2 R",top:"ynyyyyyyy",desc:"Cross variant"},
+  {name:"OLL 23 — Cross",moves:"R2 D' R U2 R' D R U2 R",top:"yynyyyyny",desc:"Cross variant"},
+  {name:"OLL 24 — Cross",moves:"r U R' U' r' F R F'",top:"nynyyyyny",desc:"Cross T-corners"},
+  {name:"OLL 25 — Cross",moves:"F' r U R' U' r' F R",top:"ynyyyyynn",desc:"Cross variant"},
+  {name:"OLL 26 — Sune",moves:"R U2 R' U' R U' R'",top:"nynyyynyy",desc:"Very common — learn this first"},
+  {name:"OLL 27 — Anti-Sune",moves:"R U R' U R U2 R'",top:"yynyyynyn",desc:"Mirror of Sune — learn this too"},
+  {name:"OLL 28",moves:"r U R' U' r' R U R U' R'",top:"nynyyynnn",desc:""},
+  {name:"OLL 29",moves:"R U R' U' R U' R' F' U' F R U R'",top:"ynnyyyynn",desc:""},
+  {name:"OLL 30",moves:"F R' F R2 U' R' U' R U R' F2",top:"nnyyyyynn",desc:""},
+  {name:"OLL 31",moves:"R' U' F U R U' R' F' R",top:"yynyyynnn",desc:""},
+  {name:"OLL 32",moves:"R U B' U' R' U R B R'",top:"nnyyynyyn",desc:""},
+  {name:"OLL 33 — T Shape",moves:"R U R' U' R' F R F'",top:"nnyyyynyn",desc:"T-shape — common case"},
+  {name:"OLL 34",moves:"R U R2 U' R' F R U R U' F'",top:"ynnyyyynn",desc:""},
+  {name:"OLL 35",moves:"R U2 R2 F R F' R U2 R'",top:"ynyyyyynn",desc:""},
+  {name:"OLL 36",moves:"R' U' R U' R' U R U R B' R' B",top:"ynnyyynyy",desc:""},
+  {name:"OLL 37",moves:"F R U' R' U' R U R' F'",top:"nynyyyynn",desc:""},
+  {name:"OLL 38",moves:"R U R' U R U' R' U' R' F R F'",top:"ynnyyyyyn",desc:""},
+  {name:"OLL 39",moves:"L F' L' U' L U F U' L'",top:"nynyyynny",desc:""},
+  {name:"OLL 40",moves:"R' F R U R' U' F' U R",top:"ynnyyynyn",desc:""},
+  {name:"OLL 41",moves:"R U R' U R U2 R' F R U R' U' F'",top:"nnnyyyyyn",desc:""},
+  {name:"OLL 42",moves:"R' U' R U' R' U2 R F R U R' U' F'",top:"ynyyyynnn",desc:""},
+  {name:"OLL 43",moves:"F' U' L' U L F",top:"nynyyynnn",desc:"Small L"},
+  {name:"OLL 44",moves:"F U R U' R' F'",top:"nnnyyynyn",desc:"Small L mirror"},
+  {name:"OLL 45 — T",moves:"F R U R' U' F'",top:"nynynynnn",desc:"T shape — most common cross case"},
+  {name:"OLL 46",moves:"R' U' R' F R F' U R",top:"nnnynynyn",desc:""},
+  {name:"OLL 47",moves:"R' U' R' F R F' R' F R F' U R",top:"ynnynynny",desc:""},
+  {name:"OLL 48",moves:"F R U R' U' R U R' U' F'",top:"nynynynyn",desc:""},
+  {name:"OLL 49",moves:"r U' r2 U r2 U r2 U' r",top:"ynnyyynyy",desc:""},
+  {name:"OLL 50",moves:"r' U r2 U' r2 U' r2 U r'",top:"yynyyynny",desc:""},
+  {name:"OLL 51",moves:"f R U R' U' R U R' U' f'",top:"nynynynyn",desc:""},
+  {name:"OLL 52",moves:"R U R' U R D' R U' R' D R2",top:"yynyyynyn",desc:""},
+  {name:"OLL 53",moves:"l' U2 L U L' U' L U L' U l",top:"nnnyyyyyy",desc:""},
+  {name:"OLL 54",moves:"r U2 R' U' R U R' U' R U' r'",top:"yyyyyyyyn",desc:""},
+  {name:"OLL 55",moves:"R' F R U R U' R2 F' R2 U' R' U R U R'",top:"yynyyyyyn",desc:""},
+  {name:"OLL 56",moves:"r' U' r U' R' U R U' R' U R r' U r",top:"ynyyyyyny",desc:""},
+  {name:"OLL 57 — Diagonal",moves:"R U R' U' M' U R U' r'",top:"nynynynyn",desc:""},
+];
+
+const pllData=[
+  {name:"Ua Perm",moves:"R U' R U R U R U' R' U' R2",desc:"3-cycle 3 edges CCW. One solved edge face visible."},
+  {name:"Ub Perm",moves:"R2 U R U R' U' R' U' R' U R'",desc:"3-cycle 3 edges CW. Mirror of Ua."},
+  {name:"H Perm",moves:"M2 U M2 U2 M2 U M2",desc:"Swap 2 pairs of opposite edges. Very symmetric look."},
+  {name:"Z Perm",moves:"M2 U M2 U M' U2 M2 U2 M' U2",desc:"Swap 2 pairs of adjacent edges."},
+  {name:"Aa Perm",moves:"x R' U R' D2 R U' R' D2 R2 x'",desc:"3-cycle 3 corners CW. Headlights visible on one face."},
+  {name:"Ab Perm",moves:"x R2 D2 R U R' D2 R U' R x'",desc:"3-cycle 3 corners CCW. Mirror of Aa."},
+  {name:"E Perm",moves:"x' R U' R' D R U R' D' R U R' D R U' R' D' x",desc:"Swap 2 pairs of diagonal corners. No headlights anywhere."},
+  {name:"T Perm",moves:"R U R' U' R' F R2 U' R' U' R U R' F'",desc:"2 adjacent corners + 2 adjacent edges swap. One headlight."},
+  {name:"F Perm",moves:"R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",desc:"2 corners + 2 edges, different from T."},
+  {name:"Ja Perm",moves:"x R2 F R F' R U2 r' U r U2 x'",desc:"Adjacent swap: 2 corners + adjacent edge pair."},
+  {name:"Jb Perm",moves:"R U R' F' R U R' U' R' F R2 U' R'",desc:"Mirror of Ja."},
+  {name:"Ra Perm",moves:"R U' R' U' R U R D R' U' R D' R' U2 R'",desc:"3 corners + 3 edges all cycle together."},
+  {name:"Rb Perm",moves:"R' U2 R U2 R' F R U R' U' R' F' R2",desc:"Mirror of Ra."},
+  {name:"V Perm",moves:"R' U R' U' y R' F' R2 U' R' U R' F R F",desc:"2 diagonal corners + 2 edges swap."},
+  {name:"Y Perm",moves:"F R U' R' U' R U R' F' R U R' U' R' F R F'",desc:"2 diagonal corners + 2 adjacent edges."},
+  {name:"Na Perm",moves:"R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'",desc:"Diagonal corner swap. One of the longest PLLs."},
+  {name:"Nb Perm",moves:"R' U L' U2 R U' L R' U L' U2 R U' L U2",desc:"Mirror of Na."},
+  {name:"Ga Perm",moves:"R2 U R' U R' U' R U' R2 D U' R' U R D'",desc:"4-cycle corners + edges. Look for 1 matching edge block."},
+  {name:"Gb Perm",moves:"R' U' R U D' R2 U R' U R U' R U' R2 D",desc:"G perm variant."},
+  {name:"Gc Perm",moves:"R2 F2 R U2 R U2 R' F R U R' U' R' F R2",desc:"G perm variant."},
+  {name:"Gd Perm",moves:"R U R' U' D R2 U' R U' R' U R' U R2 D'",desc:"G perm variant."},
+];
+
+function renderAlgs(data,gridId){
+  const el=document.getElementById(gridId);
+  if(!el)return;
+  data.forEach(a=>{
+    el.innerHTML+=`<div class="alg-card">
+      <div class="alg-name">${a.name}</div>
+      ${a.top?cubeTop(a.top):''}
+      <div class="alg-moves">${a.moves}</div>
+      ${a.desc?`<div class="alg-desc">${a.desc}</div>`:''}
+    </div>`;
+  });
+}
+renderAlgs(f2lData,'f2lGrid');
+renderAlgs(ollData,'ollGrid');
+renderAlgs(pllData,'pllGrid');
+
+// TABS
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// TIMER — state machine: idle → holding → running → cooldown → idle
+let state='idle';
+let startTime=0,interval=null;
+let times=JSON.parse(localStorage.getItem('cubeFlowTimes')||'[]');
+const display=document.getElementById('timerDisplay'),hint=document.getElementById('timerHint'),scrambleBox=document.getElementById('scrambleBox');
+const MOVES_3x3=["U","U'","U2","D","D'","D2","R","R'","R2","L","L'","L2","F","F'","F2","B","B'","B2"];
+
+function genScramble(){const r=[];let last='',sl='';while(r.length<20){const m=MOVES_3x3[Math.floor(Math.random()*18)];if(m[0]===last[0]||m[0]===sl[0])continue;r.push(m);sl=last;last=m;}return r.join('  ');}
+function newScramble(){scrambleBox.textContent=genScramble();}
+newScramble();
+
+function fmt(ms){if(ms<60000)return(ms/1000).toFixed(3);const m=Math.floor(ms/60000);return m+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0');}
+
+function toIdle(){state='idle';display.className='timer-display';hint.textContent='Hold Space (or hold timer) · Release to start';}
+function toHolding(){if(state!=='idle')return;state='holding';display.className='timer-display ready';display.textContent='0.000';hint.textContent='Release to start!';}
+function toRunning(){if(state!=='holding')return;state='running';startTime=Date.now();display.className='timer-display running';hint.textContent='Press Space or tap to stop';clearInterval(interval);interval=setInterval(()=>{display.textContent=fmt(Date.now()-startTime);},30);}
+function toStop(){if(state!=='running')return;clearInterval(interval);const e=Date.now()-startTime;display.textContent=fmt(e);state='cooldown';hint.textContent='Hold Space (or hold timer) · Release to start';times.unshift({t:e});localStorage.setItem('cubeFlowTimes',JSON.stringify(times));updateStats();renderTimes();newScramble();setTimeout(()=>{if(state==='cooldown')toIdle();},500);}
+
+document.addEventListener('keydown',e=>{if(e.code!=='Space')return;e.preventDefault();if(state==='running'){toStop();}else if(state==='idle'){toHolding();}});
+document.addEventListener('keyup',e=>{if(e.code!=='Space')return;if(state==='holding')toRunning();});
+
+let touchHeld=false;
+function touchDown(e){e.preventDefault();if(state==='running'){toStop();return;}if(state==='idle'){touchHeld=true;toHolding();}}
+function touchUp(e){e.preventDefault();if(touchHeld&&state==='holding'){touchHeld=false;toRunning();}}
+
+function updateStats(){
+  document.getElementById('countDisplay').textContent=times.length;
+  if(!times.length){['pbDisplay','lastDisplay','avgDisplay'].forEach(id=>document.getElementById(id).textContent='--');return;}
+  const pb=Math.min(...times.map(t=>t.t));
+  document.getElementById('pbDisplay').textContent=fmt(pb);
+  document.getElementById('lastDisplay').textContent=fmt(times[0].t);
+  const n=Math.min(times.length,12),avg=times.slice(0,n).reduce((a,b)=>a+b.t,0)/n;
+  document.getElementById('avgDisplay').textContent=fmt(avg);
+}
+function renderTimes(){
+  const list=document.getElementById('timesList');
+  if(!times.length){list.innerHTML='<div class="empty-times">No times yet — start solving!</div>';return;}
+  const pb=Math.min(...times.map(t=>t.t));
+  list.innerHTML=times.map((t,i)=>`<div class="time-entry"><span class="num">#${times.length-i}</span><span>${fmt(t.t)}</span>${t.t===pb?'<span class="pb-tag">PB</span>':'<span></span>'}<button class="del" onclick="deleteTime(${i})">✕</button></div>`).join('');
+}
+function deleteTime(i){times.splice(i,1);localStorage.setItem('cubeFlowTimes',JSON.stringify(times));updateStats();renderTimes();}
+function clearTimes(){if(!confirm('Clear all times?'))return;times=[];localStorage.removeItem('cubeFlowTimes');updateStats();renderTimes();}
+updateStats();renderTimes();
+</script>
+</body>
+</html>
